@@ -3,38 +3,35 @@ const otherPlayers = {};
 
 // 1. Scene & Camera Setup
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0a1a); // Dark RP night sky
-scene.fog = new THREE.FogExp2(0x0a0a1a, 0.015);
+scene.background = new THREE.Color(0x111625); // Dark blue night sky
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
-// 2. Lighting (City Ambient + Sun)
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+// 2. Lighting
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xffd59e, 0.8);
-dirLight.position.set(50, 80, 50);
-dirLight.castShadow = true;
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+dirLight.position.set(50, 100, 50);
 scene.add(dirLight);
 
-// 3. Grand RP City Map Generator
+// 3. City Map Setup
 const mapGroup = new THREE.Group();
 scene.add(mapGroup);
 
-// Main Ground / Grass Base
+// Main Ground Base
 const groundGeo = new THREE.PlaneGeometry(500, 500);
-const groundMat = new THREE.MeshStandardMaterial({ color: 0x1c2b18, roughness: 0.9 });
+const groundMat = new THREE.MeshStandardMaterial({ color: 0x152213 });
 const ground = new THREE.Mesh(groundGeo, groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.05;
 mapGroup.add(ground);
 
-// Main Asphalt Road Network
-const roadMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+// Main Roads
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
 const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(30, 500), roadMat);
 mainRoad.rotation.x = -Math.PI / 2;
 mapGroup.add(mainRoad);
@@ -44,22 +41,22 @@ crossRoad.rotation.x = -Math.PI / 2;
 crossRoad.position.y = 0.01;
 mapGroup.add(crossRoad);
 
-// Function to generate Buildings & City Blocks
+// Build City Blocks
 function buildCityBlock(offsetX, offsetZ) {
-  const buildingColors = [0x2c3e50, 0x34495e, 0x1a252f, 0x7f8c8d];
+  const buildingColors = [0x2c3e50, 0x34495e, 0x1a252f, 0x4a5568];
   
   for (let x = -1; x <= 1; x += 2) {
     for (let z = -1; z <= 1; z += 2) {
-      const height = Math.floor(Math.random() * 40) + 15;
+      const height = Math.floor(Math.random() * 30) + 15;
       const geo = new THREE.BoxGeometry(20, height, 20);
       const color = buildingColors[Math.floor(Math.random() * buildingColors.length)];
-      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 });
+      const mat = new THREE.MeshStandardMaterial({ color: color });
       
       const building = new THREE.Mesh(geo, mat);
       building.position.set(offsetX + x * 25, height / 2, offsetZ + z * 25);
       mapGroup.add(building);
 
-      // Add simple glass window strip accent
+      // Lighted window accents
       const accentGeo = new THREE.BoxGeometry(20.2, 1, 20.2);
       const accentMat = new THREE.MeshBasicMaterial({ color: 0x00d2ff });
       const accent = new THREE.Mesh(accentGeo, accentMat);
@@ -69,13 +66,13 @@ function buildCityBlock(offsetX, offsetZ) {
   }
 }
 
-// Build 4 City Quadrants around spawn
+// Generate buildings in 4 quadrants
 buildCityBlock(45, 45);
 buildCityBlock(-45, 45);
 buildCityBlock(45, -45);
 buildCityBlock(-45, -45);
 
-// 4. Local Player Setup (Green Character)
+// 4. Local Player Mesh (Green)
 const playerGroup = new THREE.Group();
 scene.add(playerGroup);
 
@@ -89,7 +86,7 @@ camera.position.set(0, 4, 7);
 camera.lookAt(0, 1, 0);
 playerGroup.add(camera);
 
-// Helper for Multiplayer Remote Players
+// Helper for Remote Players (Red)
 function createOtherPlayer(id, pos) {
   if (otherPlayers[id]) return;
   const otherGeo = new THREE.BoxGeometry(1, 2, 1);
@@ -100,7 +97,7 @@ function createOtherPlayer(id, pos) {
   otherPlayers[id] = otherMesh;
 }
 
-// 5. Multiplayer Event Handlers
+// 5. Multiplayer Handlers
 if (socket) {
   socket.on('currentPlayers', (serverPlayers) => {
     Object.keys(serverPlayers).forEach((id) => {
@@ -130,7 +127,7 @@ if (socket) {
   });
 }
 
-// 6. Player Controls (Joystick + Keyboard)
+// 6. Player Controls
 const keys = {};
 window.addEventListener('keydown', (e) => { keys[e.code] = true; });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -190,7 +187,7 @@ if (base && stick) {
   window.addEventListener('touchcancel', handleTouchEnd);
 }
 
-// 7. Main Game Loop
+// 7. Render Loop
 const clock = new THREE.Clock();
 
 function animate() {
