@@ -58,6 +58,9 @@
       pointer-events: auto;
     }
   </style>
+
+  <!-- Load Three.js globally so the browser has access to it -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body>
   <div id="touch-controls">
@@ -68,6 +71,6 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
-  <script type="module" src="main.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
