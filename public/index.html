@@ -1,1 +1,63 @@
-<script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>DarkLine RolePlay</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      background: #000;
+    }
+
+    /* Joystick Area - Fixed to bottom left */
+    #joystick-zone {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 130px;
+      height: 130px;
+      z-index: 99999 !important;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 255, 255, 0.4);
+    }
+
+    /* Jump Button - Fixed to bottom right */
+    #jump-btn {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 70px;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 2px solid white;
+      border-radius: 50%;
+      color: white;
+      font-weight: bold;
+      z-index: 99999 !important;
+    }
+
+    /* Chat box styling adjustment so it stays above controls */
+    #chat-container {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 88888;
+    }
+  </style>
+
+  <!-- NippleJS Joystick Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
+</head>
+<body>
+  <div id="joystick-zone"></div>
+  <button id="jump-btn">JUMP</button>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
