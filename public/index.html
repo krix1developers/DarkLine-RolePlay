@@ -2,250 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>DarkLine RolePlay - 3D Models</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>DarkLine RolePlay</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #0a0a12; font-family: sans-serif; }
-    #modal {
-      position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
-      background: #0a0a12; display: flex; justify-content: center; align-items: center; z-index: 999;
+    body {
+      margin: 0;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
     }
-    #box {
-      background: #151522; padding: 30px; border-radius: 8px; border: 1px solid #00adb5;
-      text-align: center; color: white; width: 280px;
+
+    /* Joystick container fixed to bottom-left */
+    #joystick-zone {
+      position: absolute;
+      bottom: 30px;
+      left: 30px;
+      width: 120px;
+      height: 120px;
+      z-index: 100;
     }
-    #box input, #box select, #box button {
-      width: 100%; padding: 10px; margin-top: 10px; box-sizing: border-box; border-radius: 4px; border: none;
+
+    /* Jump button fixed to bottom-right */
+    #jump-btn {
+      position: absolute;
+      bottom: 45px;
+      right: 40px;
+      width: 65px;
+      height: 65px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      z-index: 100;
+      display: none; /* Shown via JS on touch devices */
     }
-    #box button { background: #00adb5; color: white; font-weight: bold; cursor: pointer; }
-    
-    #ui { position: absolute; top: 10px; left: 10px; color: white; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; }
-    #chat-box { position: absolute; bottom: 10px; left: 10px; width: 300px; display: none; flex-direction: column; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; }
-    #chat-log { height: 120px; overflow-y: auto; color: white; font-size: 13px; margin-bottom: 5px; }
-    #chat-input { background: #222; border: 1px solid #444; color: white; padding: 5px; }
+
+    #jump-btn:active {
+      background: rgba(255, 255, 255, 0.5);
+    }
   </style>
-  <!-- Three.js Core + GLTFLoader Addon -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- Include NippleJS for mobile joystick -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
 </head>
 <body>
+  <div id="joystick-zone"></div>
+  <button id="jump-btn">JUMP</button>
 
-  <div id="modal">
-    <div id="box">
-      <h2>DarkLine RolePlay</h2>
-      <input type="text" id="nameInput" placeholder="Character Name" value="Player1" />
-      <select id="roleInput">
-        <option value="Citizen">Citizen</option>
-        <option value="Police">Police</option>
-        <option value="Medic">Medic</option>
-      </select>
-      <button onclick="doSpawn()">SPAWN INTO WORLD</button>
-    </div>
-  </div>
-
-  <div id="ui">
-    <h3 style="margin:0; color:#00adb5;">DarkLine RolePlay</h3>
-    <small>WASD to Move | Enter for Chat</small>
-  </div>
-
-  <div id="chat-box">
-    <div id="chat-log"></div>
-    <input type="text" id="chat-input" placeholder="Type message..." />
-  </div>
-
-  <script>
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0a12);
-
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    document.body.appendChild(renderer.domElement);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
-    dirLight.position.set(10, 20, 10);
-    scene.add(dirLight);
-
-    const grid = new THREE.GridHelper(50, 50, 0x00adb5, 0x222831);
-    scene.add(grid);
-
-    camera.position.set(0, 8, 12);
-
-    let myId = null;
-    let isSpawned = false;
-    const playerObjects = {};
-    const keys = {};
-    let chatting = false;
-    const clock = new THREE.Clock();
-
-    // GLTF Asset Loader
-    const gltfLoader = new THREE.GLTFLoader();
-    let baseModelTemplate = null;
-    let loadedAnimations = [];
-
-    // Preload character model template
-    gltfLoader.load('/character.glb', (gltf) => {
-      baseModelTemplate = gltf.scene;
-      loadedAnimations = gltf.animations;
-      console.log('Character GLTF Loaded Successfully!');
-    }, undefined, (err) => {
-      console.warn('character.glb not found in /public folder. Falling back to default proxy Mesh.', err);
-    });
-
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const socket = new WebSocket(`${protocol}//${window.location.host}`);
-
-    socket.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-
-      if (data.type === 'spawnAck') {
-        myId = data.id;
-        isSpawned = true;
-        document.getElementById('modal').style.display = 'none';
-        document.getElementById('chat-box').style.display = 'flex';
-      }
-
-      if (data.type === 'stateUpdate') {
-        const players = data.players;
-
-        for (let id in players) {
-          const p = players[id];
-
-          if (!playerObjects[id]) {
-            createPlayerAvatar(id, p);
-          } else {
-            updatePlayerPosition(id, p);
-          }
-        }
-
-        // Cleanup disconnected players
-        for (let id in playerObjects) {
-          if (!players[id]) {
-            scene.remove(playerObjects[id].group);
-            delete playerObjects[id];
-          }
-        }
-      }
-
-      if (data.type === 'chatMessage') {
-        const log = document.getElementById('chat-log');
-        log.innerHTML += `<div><strong>${data.sender} [${data.role}]:</strong> ${data.message}</div>`;
-        log.scrollTop = log.scrollHeight;
-      }
-    };
-
-    function createPlayerAvatar(id, pData) {
-      const group = new THREE.Group();
-      let mixer = null;
-      let actions = {};
-
-      if (baseModelTemplate) {
-        // Clone loaded 3D GLTF model
-        const model = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(baseModelTemplate) : baseModelTemplate.clone();
-        model.scale.set(1, 1, 1);
-        group.add(model);
-
-        // Setup Animation Mixer if clips exist
-        if (loadedAnimations.length > 0) {
-          mixer = new THREE.AnimationMixer(model);
-          loadedAnimations.forEach((clip) => {
-            actions[clip.name] = mixer.clipAction(clip);
-          });
-          if (actions['Idle']) actions['Idle'].play();
-          else if (loadedAnimations[0]) mixer.clipAction(loadedAnimations[0]).play();
-        }
-      } else {
-        // Fallback Capsule Avatar if GLB isn't present
-        const geo = new THREE.CylinderGeometry(0.4, 0.4, 1.8, 16);
-        const mat = new THREE.MeshStandardMaterial({ color: parseInt(pData.color.replace('#', '0x')) });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.y = 0.9;
-        group.add(mesh);
-      }
-
-      scene.add(group);
-      playerObjects[id] = { group, mixer, actions, lastX: pData.x, lastZ: pData.z };
-    }
-
-    function updatePlayerPosition(id, p) {
-      const obj = playerObjects[id];
-      const prevX = obj.group.position.x;
-      const prevZ = obj.group.position.z;
-
-      obj.group.position.set(p.x, 0, p.z);
-
-      // Rotate character in movement direction
-      const dx = p.x - prevX;
-      const dz = p.z - prevZ;
-      if (Math.abs(dx) > 0.01 || Math.abs(dz) > 0.01) {
-        const angle = Math.atan2(dx, dz);
-        obj.group.rotation.y = angle;
-      }
-
-      // Smooth Camera Follow
-      if (id === myId) {
-        camera.position.set(p.x, p.y + 6, p.z + 8);
-        camera.lookAt(p.x, p.y + 1, p.z);
-      }
-    }
-
-    function doSpawn() {
-      const name = document.getElementById('nameInput').value.trim();
-      const role = document.getElementById('roleInput').value;
-
-      if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: 'spawn', name, role }));
-      }
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Enter' && isSpawned) {
-        const input = document.getElementById('chat-input');
-        if (!chatting) {
-          input.focus();
-          chatting = true;
-        } else {
-          if (input.value.trim()) {
-            socket.send(JSON.stringify({ type: 'chat', message: input.value.trim() }));
-            input.value = '';
-          }
-          input.blur();
-          chatting = false;
-        }
-      }
-      if (!chatting) keys[e.code] = true;
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (!chatting) keys[e.code] = false;
-    });
-
-    setInterval(() => {
-      if (socket.readyState === WebSocket.OPEN && isSpawned && !chatting) {
-        socket.send(JSON.stringify({ type: 'move', keys }));
-      }
-    }, 1000 / 30);
-
-    // Render loop with Delta Time for 3D Animations
-    function animate() {
-      requestAnimationFrame(animate);
-      const delta = clock.getDelta();
-
-      for (let id in playerObjects) {
-        if (playerObjects[id].mixer) {
-          playerObjects[id].mixer.update(delta);
-        }
-      }
-
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-  </script>
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Import Three.js and your main game script -->
+  <script type="module" src="main.js"></script>
 </body>
 </html>
