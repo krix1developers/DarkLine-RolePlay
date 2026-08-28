@@ -12,39 +12,32 @@
       user-select: none;
     }
 
-    /* Joystick container fixed to bottom-left */
     #joystick-zone {
       position: absolute;
       bottom: 30px;
       left: 30px;
       width: 120px;
       height: 120px;
-      z-index: 100;
+      z-index: 999;
     }
 
-    /* Jump button fixed to bottom-right */
     #jump-btn {
       position: absolute;
       bottom: 45px;
       right: 40px;
       width: 65px;
       height: 65px;
-      background: rgba(255, 255, 255, 0.25);
-      border: 2px solid rgba(255, 255, 255, 0.6);
+      background: rgba(255, 255, 255, 0.3);
+      border: 2px solid white;
       border-radius: 50%;
       color: white;
       font-weight: bold;
-      font-size: 14px;
-      z-index: 100;
-      display: none; /* Shown via JS on touch devices */
-    }
-
-    #jump-btn:active {
-      background: rgba(255, 255, 255, 0.5);
+      z-index: 999;
+      display: none;
     }
   </style>
 
-  <!-- Include NippleJS for mobile joystick -->
+  <!-- NippleJS Joystick Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/nipplejs/0.10.1/nipplejs.min.js"></script>
 </head>
 <body>
@@ -52,7 +45,6 @@
   <button id="jump-btn">JUMP</button>
 
   <script src="/socket.io/socket.io.js"></script>
-  <!-- Import Three.js and your main game script -->
   <script type="module" src="main.js"></script>
 </body>
 </html>
